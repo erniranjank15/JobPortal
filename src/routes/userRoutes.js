@@ -1,48 +1,97 @@
-import express, {Router} from "express"
 
-import {registerUser,
-     loginUser,
-     logoutUser,
-     getCurrentUser,
-     updateUser,
-     changePassword,
-     getAllUsers,
-     updateResume,
-     deleteUser,
-     forgotPassword,
-     resetPassword
-      
-     
-} from "../controllers/User.controller.js"
+import express from "express";
 
-import {authMiddleware, authorizeRoles} from "../middlewares/authMiddleware.js"
-import {upload} from "../middlewares/multer.middleware.js"
+import {
+    registerLimiter,
+    authLimiter,
+    forgotPasswordLimiter,
+    resetPasswordLimiter,
+    changePasswordLimiter,
+    profileUpdateLimiter,
+    resumeUpdateLimiter
+} from "../middlewares/rateLimiter.js";
 
+import {
+    registerUser,
+    loginUser,
+    logoutUser,
+    getCurrentUser,
+    updateUser,
+    changePassword,
+    deleteUser,
+    updateResume,
+    forgotPassword,
+    resetPassword,
+    getAllUsers
+} from "../controllers/User.controller.js";
 
-const router = Router();
+import { authMiddleware, authorizeRoles } from "../middlewares/authMiddleware.js";
+import { upload } from "../middlewares/multer.middleware.js";
 
+const router = express.Router();
 
-router.post("/register",  upload.fields([{ name: "resume", maxCount: 2 }]) , registerUser);
-router.post("/login",loginUser);
-router.get("/logout", authMiddleware, logoutUser)
-router.get("/me", authMiddleware, getCurrentUser)
-router.put("/update-profile",authMiddleware,updateUser)
-router.put("/change-password", authMiddleware, changePassword)
-router.delete("/delete-user/:id", authMiddleware, deleteUser);
+// Registration & Authentication
+router.post(
+    "/register",
+    registerLimiter,
+    upload.fields([{ name: "resume", maxCount: 2 }]),
+    registerUser
+);
+
+router.post("/login", authLimiter, loginUser);
+
+router.get("/logout", authMiddleware, logoutUser);
+
+router.get("/me", authMiddleware, getCurrentUser);
+
+// Profile Management
+router.put(
+    "/update-profile",
+    authMiddleware,
+    profileUpdateLimiter,
+    updateUser
+);
+
+router.put(
+    "/change-password",
+    authMiddleware,
+    changePasswordLimiter,
+    changePassword
+);
+
+router.delete(
+    "/delete-user/:id",
+    authMiddleware,
+    deleteUser
+);
+
 router.patch(
     "/update-resume",
     authMiddleware,
+    resumeUpdateLimiter,
     upload.single("resume"),
     updateResume
 );
 
 // Forgot Password & Reset Password
-router.post("/forgot-password", forgotPassword);
-router.post("/reset-password/:token", resetPassword);
+router.post(
+    "/forgot-password",
+    forgotPasswordLimiter,
+    forgotPassword
+);
 
+router.post(
+    "/reset-password/:token",
+    resetPasswordLimiter,
+    resetPassword
+);
 
-//Admin
-router.get("/all-users",authMiddleware, authorizeRoles("admin"), getAllUsers)
-
+// Admin
+router.get(
+    "/all-users",
+    authMiddleware,
+    authorizeRoles("admin"),
+    getAllUsers
+);
 
 export default router;

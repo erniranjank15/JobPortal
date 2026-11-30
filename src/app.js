@@ -5,10 +5,11 @@ import cookieParser from "cookie-parser"
 import userRoutes from "./routes/userRoutes.js"
 import jobRoutes from "./routes/jobRoutes.js"
 import applicationRoutes from "./routes/applicationRoutes.js"
-
-
+import { globalLimiter } from "./middlewares/rateLimiter.js"
 
 const app = express();
+
+app.set("trust proxy", 1);
 
 
 //Middleware
@@ -34,20 +35,21 @@ app.use(cors({
     allowedHeaders: ["Content-Type", "Authorization"],
 }))
 
-app.use(express.json({limit:"20kb"}))
-app.use(express.urlencoded({extended:true, limit:"20kb"}))
+app.use(express.json({ limit: "20kb" }))
+app.use(express.urlencoded({ extended: true, limit: "20kb" }))
 app.use(express.static("public"))
 app.use(cookieParser())
 
 
-//Rotes
-app.use("/api/v1/users",userRoutes);
+// Routes
+app.use("/api", globalLimiter);
+app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/v1/applications", applicationRoutes);
 
 
 //Test & Keep-alive
-app.get("/",(req,res)=>{
+app.get("/", (req, res) => {
     res.send("Job Portal API running")
 })
 

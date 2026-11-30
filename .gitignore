@@ -127,3 +127,7 @@ dist
 # Ignore uploaded files in public/resume, but track the folder structure
 public/resume/*
 !public/resume/.gitkeep
+
+
+# Testing file
+testrateLimit.js
