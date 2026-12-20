@@ -5,6 +5,7 @@ import cookieParser from "cookie-parser"
 import userRoutes from "./routes/userRoutes.js"
 import jobRoutes from "./routes/jobRoutes.js"
 import applicationRoutes from "./routes/applicationRoutes.js"
+import recommendationRoutes from "./routes/recommendationRoutes.js"
 import { globalLimiter } from "./middlewares/rateLimiter.js"
 
 const app = express();
@@ -46,6 +47,7 @@ app.use("/api", globalLimiter);
 app.use("/api/v1/users", userRoutes);
 app.use("/api/v1/jobs", jobRoutes);
 app.use("/api/v1/applications", applicationRoutes);
+app.use("/api/v1/recommendations", recommendationRoutes);
 
 
 //Test & Keep-alive

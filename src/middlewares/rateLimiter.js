@@ -247,3 +247,15 @@ export const applicationStatusLimiter = rateLimit({
         message: "Too many application status updates. Try again later."
     }
 });
+
+// AI recommendations: 20 requests per hour (LLM calls are expensive)
+export const recommendationLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-8",
+    legacyHeaders: false,
+    message: {
+        success: false,
+        message: "Too many AI recommendation requests. Try again later."
+    }
+});

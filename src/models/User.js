@@ -31,8 +31,13 @@ const userSchema = new mongoose.Schema({
     type:String,
 },
 
-resumePublicId: {
+ resumePublicId: {
     type: String
+},
+
+ resumeText: {
+    type: String,
+    default: ""
 },
 
 resetPasswordToken: {
