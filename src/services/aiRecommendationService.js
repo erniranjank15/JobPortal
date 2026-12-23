@@ -64,9 +64,14 @@ const parseLLMJson = (text) => {
 };
 
 const callOllama = async (prompt) => {
+    if (process.env.NODE_ENV === "production" && OLLAMA_BASE_URL.includes("localhost")) {
+        throw new Error("Local Ollama is unavailable in production");
+    }
+
     const res = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(8000),
         body: JSON.stringify({
             model: OLLAMA_MODEL,
             prompt,
@@ -95,6 +100,7 @@ const callGroq = async (prompt) => {
             "Content-Type": "application/json",
             Authorization: `Bearer ${GROQ_API_KEY}`,
         },
+        signal: AbortSignal.timeout(8000),
         body: JSON.stringify({
             model: GROQ_MODEL,
             messages: [
@@ -124,6 +130,7 @@ const callGemini = async (prompt) => {
         {
             method: "POST",
             headers: { "Content-Type": "application/json" },
+            signal: AbortSignal.timeout(8000),
             body: JSON.stringify({
                 contents: [{ parts: [{ text: prompt }] }],
                 generationConfig: { temperature: 0.2, maxOutputTokens: 512 },

@@ -179,13 +179,13 @@ const loginUser = asyncHandler(async (req, res) => {
         { expiresIn: process.env.ACCESS_TOKEN_EXPIRY }
     );
 
-    const loggedInUser = await User.findById(user._id).select("-password").lean();
-    loggedInUser.token = token;
+    const loggedInUser = await User.findById(user._id).select("-password");
 
     const options = {
         httpOnly: true,
         secure: true,
         sameSite: "none",
+        path: "/",
         maxAge: 24 * 60 * 60 * 1000
     };
 
@@ -207,6 +207,7 @@ const logoutUser = asyncHandler(async (req, res) => {
         httpOnly: true,
         secure: true,
         sameSite: "none",
+        path: "/",
     };
 
     return res

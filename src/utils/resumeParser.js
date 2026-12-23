@@ -65,7 +65,7 @@ export const extractResumeTextFromUrl = async (url) => {
     }
 
     try {
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: AbortSignal.timeout(8000) });
         if (!res.ok) {
             console.error(`Failed to fetch resume URL (${res.status}): ${url}`);
             return "";

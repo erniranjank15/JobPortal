@@ -63,6 +63,25 @@ app.get("/ping", (req, res) => {
     res.status(200).send("pong");
 })
 
+// Global Error Handler (returns structured JSON instead of HTML)
+app.use((err, req, res, next) => {
+    let statusCode = err.statusCode || 500;
+    let message = err.message || "Internal Server Error";
 
+    if (err.name === "JsonWebTokenError" || err.name === "TokenExpiredError") {
+        statusCode = 401;
+        message = "Session expired or invalid. Please login again.";
+    } else if (err.name === "MulterError") {
+        statusCode = 400;
+        message = err.message || "File upload error";
+    }
+
+    return res.status(statusCode).json({
+        success: false,
+        statusCode,
+        message,
+        errors: err.errors || [],
+    });
+});
 
 export default app;
