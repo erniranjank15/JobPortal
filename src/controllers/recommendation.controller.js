@@ -1,10 +1,12 @@
 import mongoose from "mongoose";
 import { Job } from "../models/Job.js"
+import { User } from "../models/User.js"
 import { Application } from "../models/Application.js"
 import { asyncHandler } from "../utils/asyncHandler.js"
 import ApiError from "../utils/ApiError.js"
 import ApiResponse from "../utils/ApiResponse.js"
 import { generateRecommendations } from "../services/aiRecommendationService.js";
+import { extractResumeTextFromUrl } from "../utils/resumeParser.js";
 
 // Get AI-powered candidate recommendations for a job
 // Recruiter can only get recommendations for jobs they posted; admin can see all.
@@ -31,13 +33,46 @@ const getJobRecommendations = asyncHandler(async (req, res) => {
 
     if (applications.length === 0) {
         return res.status(200).json(
-            new ApiResponse(200, [], "No applications found for this job")
+            new ApiResponse(
+                200,
+                {
+                    jobId: job._id,
+                    jobTitle: job.title,
+                    company: job.company,
+                    totalApplications: 0,
+                    evaluated: 0,
+                    recommendations: [],
+                },
+                "No applications found for this job"
+            )
         );
     }
 
     const applicants = applications.map((app) => app.applicant).filter(Boolean);
 
-    const recommendations = await generateRecommendations(job.description, applicants);
+    // Backfill missing resumeText from Cloudinary PDF URLs for existing applicants
+    await Promise.all(
+        applicants.map(async (applicant) => {
+            if ((!applicant.resumeText || !applicant.resumeText.trim()) && applicant.resume) {
+                const extracted = await extractResumeTextFromUrl(applicant.resume);
+                if (extracted) {
+                    applicant.resumeText = extracted;
+                    await User.findByIdAndUpdate(applicant._id, { resumeText: extracted }).catch(() => {});
+                }
+            }
+        })
+    );
+
+    const jobContext = [
+        `Title: ${job.title}`,
+        job.company ? `Company: ${job.company}` : "",
+        Array.isArray(job.skills) && job.skills.length ? `Required Skills: ${job.skills.join(", ")}` : "",
+        `Description: ${job.description}`,
+    ]
+        .filter(Boolean)
+        .join("\n");
+
+    const recommendations = await generateRecommendations(jobContext, applicants, job.skills || []);
 
     return res.status(200).json(
         new ApiResponse(

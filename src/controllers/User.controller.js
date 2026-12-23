@@ -14,30 +14,7 @@ import { sendEmail } from "../services/emailService.js";
 import { welcomeEmail } from "../templates/welcomeEmail.js";
 
 import { passwordResetEmail } from "../templates/passwordResetEmail.js";
-
-// Extract text from a locally stored PDF resume
-const extractResumeText = async (filePath) => {
-    if (!filePath || !fs.existsSync(filePath)) {
-        return "";
-    }
-
-    const ext = filePath.split(".").pop().toLowerCase();
-
-    if (ext !== "pdf") {
-        return "";
-    }
-
-    try {
-        const pdfParseModule = await import("pdf-parse");
-        const pdfParse = pdfParseModule.default || pdfParseModule;
-        const dataBuffer = fs.readFileSync(filePath);
-        const data = await pdfParse(dataBuffer);
-        return data.text || "";
-    } catch (err) {
-        console.error("Resume text extraction failed:", err.message);
-        return "";
-    }
-};
+import { extractResumeTextFromFile as extractResumeText } from "../utils/resumeParser.js";
 
 
 

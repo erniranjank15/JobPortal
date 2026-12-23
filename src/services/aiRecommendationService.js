@@ -151,12 +151,86 @@ const callLLM = async (prompt) => {
     }
 };
 
-export const generateRecommendations = async (jobDescription, applicants) => {
+const STOP_WORDS = new Set([
+    "the", "and", "for", "with", "that", "this", "from", "are", "was", "will",
+    "have", "has", "had", "you", "your", "our", "can", "all", "not", "but",
+    "job", "role", "work", "must", "know", "years", "experience", "required",
+    "description", "title", "company", "skills", "looking", "candidate",
+]);
+
+/**
+ * Deterministic keyword/skill fallback when no external LLM is reachable.
+ */
+const computeKeywordFallback = (jobDescription, resumeText, jobSkills = []) => {
+    const resumeLower = resumeText.toLowerCase();
+
+    const explicitSkills = Array.isArray(jobSkills)
+        ? jobSkills.map((s) => String(s).trim()).filter(Boolean)
+        : [];
+
+    const jdTokens = Array.from(
+        new Set(
+            jobDescription
+                .toLowerCase()
+                .replace(/[^a-z0-9+#.\s]/g, " ")
+                .split(/\s+/)
+                .filter((w) => w.length >= 3 && !STOP_WORDS.has(w))
+        )
+    );
+
+    const keywords = explicitSkills.length > 0 ? explicitSkills : jdTokens.slice(0, 15);
+    if (keywords.length === 0) {
+        return {
+            matchScore: 50,
+            verdict: "partial_match",
+            reasoning: "Keyword match baseline (no LLM configured).",
+            strengths: [],
+            gaps: [],
+        };
+    }
+
+    const matched = [];
+    const missing = [];
+    for (const kw of keywords) {
+        if (resumeLower.includes(kw.toLowerCase())) {
+            matched.push(kw);
+        } else {
+            missing.push(kw);
+        }
+    }
+
+    const ratio = matched.length / keywords.length;
+    const matchScore = Math.min(95, Math.max(10, Math.round(ratio * 100)));
+    const verdict =
+        matchScore >= 70 ? "strong_match" : matchScore >= 40 ? "partial_match" : "weak_match";
+
+    return {
+        matchScore,
+        verdict,
+        reasoning: `Matched ${matched.length} of ${keywords.length} key job requirements via keyword analysis.`,
+        strengths: matched.slice(0, 4),
+        gaps: missing.slice(0, 4),
+    };
+};
+
+export const generateRecommendations = async (jobDescription, applicants, jobSkills = []) => {
     const results = [];
 
     for (const applicant of applicants) {
         const resumeText = applicant.resumeText || "";
         if (!resumeText.trim()) {
+            results.push({
+                applicantId: applicant._id,
+                name: applicant.name,
+                email: applicant.email,
+                matchScore: 0,
+                verdict: "weak_match",
+                reasoning: applicant.resume
+                    ? "Could not extract text from the uploaded resume."
+                    : "No resume uploaded by this applicant.",
+                strengths: [],
+                gaps: ["Resume text unavailable"],
+            });
             continue;
         }
 
@@ -167,14 +241,8 @@ export const generateRecommendations = async (jobDescription, applicants) => {
             const raw = await callLLM(prompt);
             aiResult = parseLLMJson(raw);
         } catch (err) {
-            console.error(`LLM evaluation failed for applicant ${applicant._id}:`, err.message);
-            aiResult = {
-                matchScore: 0,
-                verdict: "weak_match",
-                reasoning: `AI evaluation failed: ${err.message}`,
-                strengths: [],
-                gaps: [],
-            };
+            console.error(`LLM evaluation failed for applicant ${applicant._id} (${LLM_PROVIDER}):`, err.message);
+            aiResult = computeKeywordFallback(jobDescription, resumeText, jobSkills);
         }
 
         results.push({
