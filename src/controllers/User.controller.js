@@ -212,6 +212,11 @@ const logoutUser = asyncHandler(async (req, res) => {
 
     return res
         .status(200)
+        .set({
+            "Cache-Control": "no-store, no-cache, must-revalidate, private",
+            "Pragma": "no-cache",
+            "Expires": "0",
+        })
         .clearCookie("token", options)
         .json(
             new ApiResponse(200, {}, "User logged out successfully")

@@ -40,7 +40,8 @@ router.post(
 
 router.post("/login", authLimiter, loginUser);
 
-router.get("/logout", authMiddleware, logoutUser);
+router.get("/logout", logoutUser);
+router.post("/logout", logoutUser);
 
 router.get("/me", authMiddleware, getCurrentUser);
 
